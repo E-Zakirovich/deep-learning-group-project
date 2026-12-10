@@ -39,7 +39,17 @@ class Bottleneck(nn.Module):
         self.downsample = downsample
 
     def forward(self, x):
-        ...
+        identity = x
+
+        out = self.relu(self.bn1(self.conv1(x)))
+        out = self.relu(self.bn2(self.conv2(out)))
+        out = self.bn3(self.conv3(out))
+
+        if self.downsample is not None:
+            identity = self.downsample(x)
+
+        out += identity
+        return self.relu(out)
 
 
 class ResNet50(nn.Module):
