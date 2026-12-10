@@ -69,6 +69,12 @@ class Inception(nn.Module):
             BasicConv2d(in_channels, pool_proj, kernel_size=1),
         )
 
+    def forward(self, x):
+        return torch.cat(
+            [self.branch1(x), self.branch2(x), self.branch3(x), self.branch4(x)],
+            dim=1,
+        )
+
     def _init_weights(self):
         ...
 
