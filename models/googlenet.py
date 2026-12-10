@@ -94,3 +94,13 @@ class InceptionAux(nn.Module):
         x = self.conv1(x)
         x = torch.flatten(x, 1)
         return self.fc(x)
+
+class GoogLeNet(nn.Module):
+    def __init__(self, in_channels=3, num_classes=2, aux_logits=False, dropout=0.4):
+        super().__init__()
+
+    def _init_weights(self):
+        ...
+
+    def forward(self, x):
+        ...
