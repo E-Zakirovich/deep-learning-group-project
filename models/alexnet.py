@@ -101,4 +101,37 @@ class AlexNet(nn.Module):
 
     # forward propagation
     def forward(self, x):
-        ...
+
+        # first convolutional layer
+        x = self.pooling(self.relu(self.convolutional_layer_one(x)))
+
+        # second convolutional layer
+        x = self.pooling(self.relu(self.convolutional_layer_two(x)))
+
+        # third convolutional layer
+        x = self.relu(self.convolutional_layer_three(x))
+
+        # fourth convolutional layer
+        x = self.relu(self.convolutional_layer_four(x))
+
+        # fifth convolutional layer
+        x = self.pooling(self.relu(self.convolutional_layer_five(x)))
+
+        # fixed 6x6 grid whatever the input resolution was
+        x = self.adaptive_pool(x)
+
+        # flattening the output of the last convolutional layer
+        x = x.flatten(1)
+
+        # connection between input layer and hidden layer
+        x = self.dropout(self.relu(self.fully_connected_one(x)))
+
+        # connection between hidden layer and hidden layer
+        x = self.dropout(self.relu(self.fully_connected_two(x)))
+
+        # connection between hidden layer and output layer
+        # note: raw logits, no softmax -- CrossEntropyLoss applies log-softmax
+        x = self.fully_connected_three(x)
+
+        # returning the result
+        return x
