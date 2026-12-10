@@ -55,7 +55,24 @@ class Bottleneck(nn.Module):
 class ResNet50(nn.Module):
     def __init__(self, in_channels=3, num_classes=2, dropout=0.0):
         super().__init__()
-        ...
+        self.in_channels = 64
+
+        # Stem (for ~224x224 images)
+        self.conv1 = nn.Conv2d(in_channels, 64, kernel_size=7, stride=2, padding=3, bias=False)
+        self.bn1 = nn.BatchNorm2d(64)
+        self.relu = nn.ReLU(inplace=True)
+        self.maxpool = nn.MaxPool2d(kernel_size=3, stride=2, padding=1)
+
+        # 4 Residual Stages: [3, 4, 6, 3] bottleneck blocks
+        self.layer1 = self._make_layer(64,  blocks=3, stride=1)
+        self.layer2 = self._make_layer(128, blocks=4, stride=2)
+        self.layer3 = self._make_layer(256, blocks=6, stride=2)
+        self.layer4 = self._make_layer(512, blocks=3, stride=2)
+
+        # Classifier Head
+        self.avgpool = nn.AdaptiveAvgPool2d((1, 1))
+        self.dropout = nn.Dropout(dropout) if dropout > 0 else nn.Identity()
+        self.fc = nn.Linear(512 * Bottleneck.expansion, num_classes)
 
     def _make_layer(self, mid_channels, blocks, stride):
         ...
