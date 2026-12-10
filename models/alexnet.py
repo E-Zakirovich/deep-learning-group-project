@@ -73,6 +73,32 @@ class AlexNet(nn.Module):
             stride = 2
         )
 
+        # makes the flatten size independent of the input resolution
+        self.adaptive_pool = nn.AdaptiveAvgPool2d((6, 6))
+
+        # activation functions for hidden and convolution layers
+        self.relu = nn.ReLU() # for convolutions and hidden layers
+
+        # dropout keeps 60M parameters from memorising a small dataset
+        self.dropout = nn.Dropout(p = 0.5)
+
+        # making whole neural networks, the size is 9216 -> 4096 -> 4096 -> n
+        
+        # fully connected layer one (connection between input layer and hidden layer)
+        self.fully_connected_one = nn.Linear(
+            in_features = 9216, out_features = 4096
+        )
+
+        # fully connected layer two (connection between hidden layer and hidden layer)
+        self.fully_connected_two = nn.Linear(
+            in_features = 4096, out_features = 4096
+        )
+
+        # fully connected layer three (connection between hidden layer and output layer)
+        self.fully_connected_three = nn.Linear(
+            in_features = 4096, out_features = num_classes
+        )
+
     # forward propagation
     def forward(self, x):
         ...
