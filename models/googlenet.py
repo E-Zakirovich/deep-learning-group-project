@@ -138,7 +138,12 @@ class GoogLeNet(nn.Module):
 
 
     def _init_weights(self):
-        ...
+        for module in self.modules():
+            if isinstance(module, nn.Conv2d):
+                nn.init.kaiming_normal_(module.weight, mode="fan_out", nonlinearity="relu")
+            elif isinstance(module, nn.Linear):
+                nn.init.normal_(module.weight, mean=0, std=0.01)
+                nn.init.zeros_(module.bias)
 
     def forward(self, x):
         ...
