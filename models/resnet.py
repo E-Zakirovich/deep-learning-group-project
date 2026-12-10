@@ -75,7 +75,21 @@ class ResNet50(nn.Module):
         self.fc = nn.Linear(512 * Bottleneck.expansion, num_classes)
 
     def _make_layer(self, mid_channels, blocks, stride):
-        ...
+        downsample = None
+        out_channels = mid_channels * Bottleneck.expansion
+
+        if stride != 1 or self.in_channels != out_channels:
+            downsample = nn.Sequential(
+                nn.Conv2d(self.in_channels, out_channels, kernel_size=1, stride=stride, bias=False),
+                nn.BatchNorm2d(out_channels),
+            )
+
+        layers = [Bottleneck(self.in_channels, mid_channels, stride, downsample)]
+        self.in_channels = out_channels
+        for _ in range(1, blocks):
+            layers.append(Bottleneck(self.in_channels, mid_channels))
+
+        return nn.Sequential(*layers)
 
     def forward(self, x):
         ...
