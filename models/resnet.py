@@ -22,7 +22,21 @@ class Bottleneck(nn.Module):
 
     def __init__(self, in_channels, mid_channels, stride=1, downsample=None):
         super().__init__()
-        ...
+        # 1x1 reduce
+        self.conv1 = nn.Conv2d(in_channels, mid_channels, kernel_size=1, bias=False)
+        self.bn1 = nn.BatchNorm2d(mid_channels)
+        # 3x3 spatial conv (stride=2 here follows ResNet v1.5 / torchvision)
+        self.conv2 = nn.Conv2d(
+            mid_channels, mid_channels, kernel_size=3, stride=stride, padding=1, bias=False
+        )
+        self.bn2 = nn.BatchNorm2d(mid_channels)
+        # 1x1 expand (4x)
+        self.conv3 = nn.Conv2d(
+            mid_channels, mid_channels * self.expansion, kernel_size=1, bias=False
+        )
+        self.bn3 = nn.BatchNorm2d(mid_channels * self.expansion)
+        self.relu = nn.ReLU(inplace=True)
+        self.downsample = downsample
 
     def forward(self, x):
         ...
