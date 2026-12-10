@@ -146,4 +146,40 @@ class GoogLeNet(nn.Module):
                 nn.init.zeros_(module.bias)
 
     def forward(self, x):
-        ...
+        # stem
+        x = self.conv1(x)
+        x = self.maxpool1(x)
+        x = self.conv2(x)
+        x = self.conv3(x)
+        x = self.maxpool2(x)
+
+        # 3x
+        x = self.inception3a(x)
+        x = self.inception3b(x)
+        x = self.maxpool3(x)
+
+        # 4x
+        x = self.inception4a(x)
+        aux1 = self.aux1(x) if self.aux_logits and self.training else None
+
+        x = self.inception4b(x)
+        x = self.inception4c(x)
+        x = self.inception4d(x)
+        aux2 = self.aux2(x) if self.aux_logits and self.training else None
+
+        x = self.inception4e(x)
+        x = self.maxpool4(x)
+
+        # 5x
+        x = self.inception5a(x)
+        x = self.inception5b(x)
+
+        # classifier
+        x = self.avgpool(x)
+        x = self.dropout(x)
+        x = torch.flatten(x, 1)
+        x = self.fc(x)          # raw logits for nn.CrossEntropyLoss
+        
+        if self.aux_logits and self.training:
+            return x, aux1, aux2
+        return x
