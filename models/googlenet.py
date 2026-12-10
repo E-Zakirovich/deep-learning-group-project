@@ -48,6 +48,27 @@ class Inception(nn.Module):
                  ch5x5red, ch5x5, pool_proj):
         super().__init__()
 
+        # branch 1: a single 1x1 convolution
+        self.branch1 = BasicConv2d(in_channels, ch1x1, kernel_size=1)
+
+        # branch 2: 1x1 reduce, then 3x3
+        self.branch2 = nn.Sequential(
+            BasicConv2d(in_channels, ch3x3red, kernel_size=1),
+            BasicConv2d(ch3x3red, ch3x3, kernel_size=3, padding=1),
+        )
+
+        # branch 3: 1x1 reduce, then 5x5
+        self.branch3 = nn.Sequential(
+            BasicConv2d(in_channels, ch5x5red, kernel_size=1),
+            BasicConv2d(ch5x5red, ch5x5, kernel_size=5, padding=2),
+        )
+
+        # branch 4: max pooling, then 1x1 to compress the pooled channels
+        self.branch4 = nn.Sequential(
+            nn.MaxPool2d(kernel_size=3, stride=1, padding=1),
+            BasicConv2d(in_channels, pool_proj, kernel_size=1),
+        )
+
     def _init_weights(self):
         ...
 
