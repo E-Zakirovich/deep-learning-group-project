@@ -75,8 +75,22 @@ class Inception(nn.Module):
             dim=1,
         )
 
-    def _init_weights(self):
-        ...
+class InceptionAux(nn.Module):
+    """Small classifier attached to the middle of the network."""
+
+    def __init__(self, in_channels, num_classes):
+        super().__init__()
+        self.conv0 = BasicConv2d(in_channels, 128, kernel_size=1)
+        self.conv1 = BasicConv2d(128, 768, kernel_size=5)
+        self.conv1.stddev = 0.01
+        self.fc = nn.Linear(768, num_classes)
+        self.fc.stddev = 0.001
 
     def forward(self, x):
-        ...
+        # the original used avg_pool 5x5/3 then a 5x5 conv, which only lines up
+        # by luck at one exact input size; adaptive pooling makes it work for any
+        x = F.adaptive_avg_pool2d(x, (5, 5))
+        x = self.conv0(x)
+        x = self.conv1(x)
+        x = torch.flatten(x, 1)
+        return self.fc(x)
