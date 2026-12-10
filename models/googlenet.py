@@ -1,0 +1,52 @@
+"""
+googlenet.py
+~~~~~~~~~~~~
+
+In this file, I am going to built googlenet with a help of python 3.14, 
+OOP and PyTorch.
+
+GoogLeNet / Inception v1 (Szegedy et al., 2014).
+
+The idea: instead of committing to one kernel size per layer, run 1x1, 3x3 and
+5x5 convolutions *in parallel* on the same input and concatenate the results.
+The 1x1 convolutions before the 3x3 and 5x5 branches are "reduction" layers --
+they shrink the channel count so the expensive convolutions stay affordable.
+
+    input
+      |-- 1x1 conv ---------------------------|
+      |-- 1x1 conv -> 3x3 conv ---------------|--> concat -> output
+      |-- 1x1 conv -> 5x5 conv ---------------|
+      |-- 3x3 maxpool -> 1x1 conv ------------|
+
+Two auxiliary classifiers branch off after 4a and 4d. They existed to push
+gradient into the middle of what was then a very deep network; modern training
+mostly does not need them, so they are OFF by default and forward() returns a
+single logits tensor. Pass aux_logits=True to get a tuple of three.
+"""
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+
+class BasicConv2d(nn.Module):
+
+    def __init__(self, in_channels, out_channels, **kwargs):
+        super().__init__()
+
+    def forward(self, x):
+        ...
+
+
+class Inception(nn.Module):
+    """One Inception block: four parallel branches, concatenated on channels."""
+
+    def __init__(self, in_channels, ch1x1, ch3x3red, ch3x3,
+                 ch5x5red, ch5x5, pool_proj):
+        super().__init__()
+
+    def _init_weights(self):
+        ...
+
+    def forward(self, x):
+        ...
