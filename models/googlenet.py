@@ -30,12 +30,15 @@ from torch.nn import functional as F
 
 
 class BasicConv2d(nn.Module):
+    """conv -> batchnorm -> relu, the unit every branch is built from."""
 
     def __init__(self, in_channels, out_channels, **kwargs):
         super().__init__()
+        self.conv = nn.Conv2d(in_channels, out_channels, bias=False, **kwargs)
+        self.bn = nn.BatchNorm2d(out_channels, eps=0.001)
 
     def forward(self, x):
-        ...
+        return F.relu(self.bn(self.conv(x)), inplace=True)
 
 
 class Inception(nn.Module):
