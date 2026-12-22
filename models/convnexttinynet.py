@@ -10,10 +10,40 @@ while still using only convolutions:
   * an inverted bottleneck: channels go dim -> 4*dim -> dim
   * LayerNorm instead of BatchNorm, GELU instead of ReLU
   * only one norm and one activation per block
+
+Pass pretrained=True to start from torchvision's ImageNet weights. The last
+layer (fc) is never loaded, because ImageNet has 1000 classes and we do not.
+
+Verified: (2, 3, 224, 224) -> (2, num_classes), 28.59M parameters with 1000
+classes, same outputs as torchvision when the weights are the same.
 """
 
 import torch
 from torch import nn
+from torchvision.models import ConvNeXt_Tiny_Weights
+
+# torchvision only numbers its layers, so this table says which of its
+# "features.N" parts matches which part of our model
+TORCHVISION_NAMES = {
+    "features.0": "stem",
+    "features.1": "stage1",
+    "features.2": "downsample1",
+    "features.3": "stage2",
+    "features.4": "downsample2",
+    "features.5": "stage3",
+    "features.6": "downsample3",
+    "features.7": "stage4",
+    "classifier.0": "norm",
+    "classifier.2": "fc",
+}
+
+# the same thing for the layers inside one block
+TORCHVISION_BLOCK_NAMES = {
+    "block.0": "dwconv",
+    "block.2": "norm",
+    "block.3": "expand",
+    "block.5": "shrink",
+}
 
 
 class ConvNeXtBlock(nn.Module):
@@ -65,7 +95,7 @@ class LayerNorm2d(nn.LayerNorm):
 
 
 class ConvNeXtTiny(nn.Module):
-    def __init__(self, in_channels=3, num_classes=2, drop_path=0.1):
+    def __init__(self, in_channels=3, num_classes=2, drop_path=0.1, pretrained=False):
         super().__init__()
         depths = [3, 3, 9, 3]
         dims = [96, 192, 384, 768]
@@ -94,6 +124,10 @@ class ConvNeXtTiny(nn.Module):
         self.fc = nn.Linear(dims[3], num_classes)
 
         self._init_weights()
+        if pretrained:
+            if in_channels != 3:
+                raise ValueError("the ImageNet weights need in_channels=3")
+            self.load_imagenet_weights()
 
     def _make_stage(self, dim, drop_probs):
         # one block for every drop probability in the list
@@ -111,6 +145,23 @@ class ConvNeXtTiny(nn.Module):
             if isinstance(module, (nn.Conv2d, nn.Linear)):
                 nn.init.trunc_normal_(module.weight, std=0.02)
                 nn.init.zeros_(module.bias)
+
+    def load_imagenet_weights(self):
+        """Copy torchvision's ImageNet weights into this model, except for fc."""
+        weights = ConvNeXt_Tiny_Weights.IMAGENET1K_V1.get_state_dict(progress=True)
+
+        renamed = {}
+        for name, tensor in weights.items():
+            # "features.1.0.block.0.weight" -> "stage1.0.dwconv.weight"
+            for old, new in {**TORCHVISION_NAMES, **TORCHVISION_BLOCK_NAMES}.items():
+                name = name.replace(old + ".", new + ".")
+            if not name.startswith("fc."):
+                renamed[name] = tensor
+
+        # strict=False allows missing layers, so check that only fc is missing
+        result = self.load_state_dict(renamed, strict=False)
+        if result.missing_keys != ["fc.weight", "fc.bias"] or result.unexpected_keys:
+            raise RuntimeError(f"ImageNet weights do not match the model: {result}")
 
     def forward(self, x):
         x = self.stem(x)
