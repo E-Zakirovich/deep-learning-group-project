@@ -175,6 +175,8 @@ pyrightconfig.json
 
 # Datasets (too large for git — keep local)
 data/
+dataset/
+*.mat
 
 # YOLO / Ultralytics training outputs
 runs/
